@@ -4,10 +4,17 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const state = { token: localStorage.getItem('yt_token'), user: JSON.parse(localStorage.getItem('yt_user') || 'null'), ai: false, laws: [] };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* izin yok */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* izin yok */ } },
+};
+const state = { token: store.get('yt_token'), user: JSON.parse(store.get('yt_user') || 'null'), ai: false, laws: [] };
 
 // ---------- API ----------
-async function api(path, opts = {}) {
+// Test (tarayıcı) sürümünde window.YT_API sunucu yerine geçer.
+const api = (path, opts) => (window.YT_API ? window.YT_API(path, opts, state) : httpApi(path, opts));
+async function httpApi(path, opts = {}) {
   const res = await fetch(path, {
     method: opts.method || (opts.body ? 'POST' : 'GET'),
     headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
@@ -58,7 +65,7 @@ const vBadge = (v) => v ? '<span class="badge ok">✔ resmî metin</span>' : '<s
 // ---------- Oturum ----------
 function logout() {
   state.token = null; state.user = null;
-  localStorage.removeItem('yt_token'); localStorage.removeItem('yt_user');
+  store.del('yt_token'); store.del('yt_user');
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
 }
 
@@ -69,7 +76,7 @@ $('#loginForm').addEventListener('submit', async (e) => {
   try {
     const r = await api('/api/login', { body: { username: f.get('username'), password: f.get('password') } });
     state.token = r.token; state.user = r.user;
-    localStorage.setItem('yt_token', r.token); localStorage.setItem('yt_user', JSON.stringify(r.user));
+    store.set('yt_token', r.token); store.set('yt_user', JSON.stringify(r.user));
     e.target.reset();
     start();
   } catch (err) { $('#loginErr').textContent = err.message; }
@@ -118,7 +125,8 @@ const VIEWS = {
     el.innerHTML = `
       <h2>Hoş geldin, ${esc(state.user.full_name || state.user.username)}</h2>
       ${!s.verified ? '<div class="banner">⚠ Kütüphanede şu an <b>örnek (demo) özet metinler</b> var. Resmî metinler için Yönetim → <b>mevzuat.gov.tr\'den içe aktar</b> kullanın.</div>' : ''}
-      ${!state.ai ? '<div class="banner">🤖 Yapay zekâ kapalı: sunucuda <code>ANTHROPIC_API_KEY</code> tanımlı değil. "Sor" ekranı şimdilik sadece yerel kütüphaneden madde listeler.</div>' : ''}
+      ${window.YT_API ? '<div class="banner">🧪 <b>Test sürümü:</b> veriler sadece bu tarayıcıda saklanır, internetten kanun çekme ve web araması kapalı. Yapay zekâ cevapları kütüphanedeki maddelere ve genel bilgiye dayanır.</div>' : ''}
+      ${!state.ai ? `<div class="banner">🤖 Yapay zekâ kapalı: ${window.YT_API ? 'bu görünümde Claude\'a erişilemiyor (sayfayı claude.ai üzerinde açın).' : 'sunucuda <code>ANTHROPIC_API_KEY</code> tanımlı değil.'} "Sor" ekranı şimdilik sadece yerel kütüphaneden madde listeler.</div>` : ''}
       <form id="quick" class="card row">
         <input class="grow" name="q" placeholder="Mevzuatta ara… (ör. köy muafiyet, emlak vergisi oranı)" autofocus>
         <button class="btn primary">🔎 Ara</button>
@@ -162,12 +170,13 @@ const VIEWS = {
   async ask(el, preset = '') {
     el.innerHTML = `
       <h2>🤖 Yapay zekâya sor</h2>
-      ${!state.ai ? '<div class="banner">Yapay zekâ kapalı (ANTHROPIC_API_KEY yok). Şimdilik yerel kütüphanede bulunan maddeler listelenir.</div>' : ''}
+      ${!state.ai ? '<div class="banner">Yapay zekâ şu an kapalı görünüyor. Sorarsanız tekrar denenir; olmazsa yerel kütüphanede bulunan maddeler listelenir.</div>' : ''}
       <form id="af" class="card">
         <textarea name="q" placeholder="Belediyeden gelen soruyu olduğu gibi yazın…" required>${esc(preset)}</textarea>
         <div class="row" style="margin-top:8px">
+          ${window.YT_API ? '<span class="muted">Test sürümü: kütüphane + genel bilgi (web araması yok)</span><input type="hidden" name="mode" value="resmi">' : `
           <label class="row"><input type="radio" name="mode" value="resmi" checked> Sadece resmî kaynaklar</label>
-          <label class="row"><input type="radio" name="mode" value="genis"> Geniş araştırma (yorum/makale dahil)</label>
+          <label class="row"><input type="radio" name="mode" value="genis"> Geniş araştırma (yorum/makale dahil)</label>`}
           <span class="grow"></span>
           <button class="btn gold" id="askBtn">Sor</button>
         </div>
@@ -181,7 +190,7 @@ const VIEWS = {
       const btn = $('#askBtn'); btn.disabled = true;
       $('#ar').innerHTML = `<div class="card"><span class="spinner"></span> Araştırılıyor… ${state.ai ? 'Kütüphane taranıyor, resmî kaynaklarda arama yapılıyor (30-90 sn sürebilir).' : ''}</div>`;
       try {
-        const r = await api('/api/ask', { body: { question: f.get('q'), mode: f.get('mode') } });
+        const r = await api('/api/ask', { body: { question: f.get('q'), mode: f.get('mode') }, onText: (t) => { $('#ar').innerHTML = `<div class="card answer">${md(t)}</div><p class="muted"><span class="spinner"></span> Yazıyor…</p>`; } });
         $('#ar').innerHTML = renderAnswer(r);
         bindAnswer($('#ar'), r);
       } catch (err) { $('#ar').innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
@@ -308,7 +317,7 @@ const VIEWS = {
       const f = Object.fromEntries(new FormData(e.target));
       try { await api('/api/notes', { body: f }); toast('Not kaydedildi'); route(); } catch (err) { fail(err); }
     };
-    $$('[data-del]', el).forEach((b) => b.onclick = async () => { if (confirm('Not silinsin mi?')) { try { await api('/api/notes/' + b.dataset.del, { method: 'DELETE' }); route(); } catch (e) { fail(e); } } });
+    $$('[data-del]', el).forEach((b) => b.onclick = async () => { if (await askConfirm('Not silinsin mi?')) { try { await api('/api/notes/' + b.dataset.del, { method: 'DELETE' }); route(); } catch (e) { fail(e); } } });
   },
 
   async history(el, q = '') {
@@ -334,7 +343,9 @@ const VIEWS = {
     el.innerHTML = `<h2>👤 Hesabım</h2><form id="pf" class="card form-grid">
       <label>Mevcut şifre<input type="password" name="current" required></label>
       <label>Yeni şifre<input type="password" name="next" minlength="6" required></label>
-      <div><button class="btn primary">Şifreyi değiştir</button></div></form>`;
+      <div><button class="btn primary">Şifreyi değiştir</button></div></form>
+      ${window.YT_RESET ? '<div class="card"><h3 style="margin-top:0">Test verileri</h3><p class="muted">Bu test sürümünde veriler sadece bu tarayıcıda saklanır. Baştan başlamak için sıfırlayabilirsiniz.</p><button id="rst" class="btn danger">Tüm test verilerini sıfırla</button></div>' : ''}`;
+    if ($('#rst')) $('#rst').onclick = async () => { if (await askConfirm('Tüm notlar, sorular ve değişiklikler silinip örnek veriler yeniden yüklensin mi?')) { window.YT_RESET(); logout(); } };
     $('#pf').onsubmit = async (e) => {
       e.preventDefault();
       try { await api('/api/me/password', { body: Object.fromEntries(new FormData(e.target)) }); toast('Şifre değiştirildi'); e.target.reset(); } catch (err) { fail(err); }
@@ -355,7 +366,7 @@ const ADMIN = {
         <label>Şifre<input name="password" type="password" minlength="6" required></label><label>Rol<select name="role"><option value="kullanici">Kullanıcı</option><option value="admin">Yönetici</option></select></label>
         <div><button class="btn primary">+ Kullanıcı ekle</button></div></form>`;
     const upd = async (id, body) => { try { await api('/api/users/' + id, { method: 'PUT', body }); toast('Güncellendi'); ADMIN.users(el); } catch (e) { fail(e); } };
-    $$('[data-pw]', el).forEach((b) => b.onclick = () => { const p = prompt('Yeni şifre (en az 6 karakter):'); if (p) upd(b.dataset.pw, { password: p }); });
+    $$('[data-pw]', el).forEach((b) => b.onclick = async () => { const r = await askFields('Yeni şifre', [{ name: 'password', label: 'Yeni şifre (en az 6 karakter)', type: 'password' }]); if (r) upd(b.dataset.pw, { password: r.password }); });
     $$('[data-act]', el).forEach((b) => b.onclick = () => upd(b.dataset.act, { active: b.dataset.v === '1' }));
     $$('[data-role]', el).forEach((b) => b.onclick = () => upd(b.dataset.role, { role: b.dataset.v }));
     $('#uf').onsubmit = async (e) => { e.preventDefault(); try { await api('/api/users', { body: Object.fromEntries(new FormData(e.target)) }); toast('Kullanıcı eklendi'); ADMIN.users(el); } catch (err) { fail(err); } };
@@ -444,15 +455,15 @@ function sourcesHtml(web = [], local = []) {
 
 function renderAnswer(r) {
   return `<div class="card answer">${md(r.answer)}</div>${sourcesHtml(r.sources, r.local)}
-    <div class="row no-print"><button class="btn" id="cpy">📋 Cevabı kopyala</button><button class="btn" onclick="window.print()">🖨 Yazdır</button>
+    <div class="row no-print"><button class="btn" id="cpy">📋 Cevabı kopyala</button>${window.YT_API ? '' : '<button class="btn" onclick="window.print()">🖨 Yazdır</button>'}
     <button class="btn" id="saveNote">📝 Not olarak kaydet</button></div>`;
 }
 function bindAnswer(el, r) {
   $('#cpy', el).onclick = () => copyText(r.answer);
   $('#saveNote', el).onclick = async () => {
-    const title = prompt('Not başlığı:', ($('#af [name=q]')?.value || '').slice(0, 120));
-    if (!title) return;
-    try { await api('/api/notes', { body: { title, body: r.answer } }); toast('Not olarak kaydedildi'); } catch (e) { fail(e); }
+    const f = await askFields('Not olarak kaydet', [{ name: 'title', label: 'Not başlığı', value: ($('#af [name=q]')?.value || '').slice(0, 120) }]);
+    if (!f) return;
+    try { await api('/api/notes', { body: { title: f.title, body: r.answer } }); toast('Not olarak kaydedildi'); } catch (e) { fail(e); }
   };
 }
 function copyText(t) {
@@ -461,11 +472,31 @@ function copyText(t) {
 }
 
 async function addNote(lawId, articleId) {
-  const title = prompt('Not başlığı:');
-  if (!title) return;
-  const body = prompt('Not metni:');
-  if (!body) return;
-  try { await api('/api/notes', { body: { law_id: lawId, article_id: articleId, title, body } }); toast('Not eklendi'); route(); } catch (e) { fail(e); }
+  const f = await askFields('Maddeye not ekle', [{ name: 'title', label: 'Not başlığı' }, { name: 'body', label: 'Not metni', textarea: true }]);
+  if (!f) return;
+  try { await api('/api/notes', { body: { law_id: lawId, article_id: articleId, title: f.title, body: f.body } }); toast('Not eklendi'); route(); } catch (e) { fail(e); }
+}
+
+// Tarayıcının prompt/confirm pencereleri yerine sayfa içi diyalog
+function dialogBox(inner, { okText = 'Tamam', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:45;padding:12px';
+    wrap.innerHTML = `<form class="card" style="width:100%;max-width:480px">${inner}
+      <div class="row" style="margin-top:12px"><button class="btn ${danger ? 'danger' : 'primary'}">${esc(okText)}</button><button type="button" class="btn" data-x>Vazgeç</button></div></form>`;
+    document.body.appendChild(wrap);
+    const done = (v) => { wrap.remove(); resolve(v); };
+    $('[data-x]', wrap).onclick = () => done(null);
+    $('form', wrap).onsubmit = (e) => { e.preventDefault(); done(Object.fromEntries(new FormData(e.target))); };
+    setTimeout(() => $('input,textarea,button', wrap)?.focus(), 0);
+  });
+}
+async function askConfirm(msg) { return (await dialogBox(`<p style="margin-top:0">${esc(msg)}</p>`, { okText: 'Evet, sil', danger: true })) !== null; }
+async function askFields(title, fields) {
+  const r = await dialogBox(`<h3 style="margin-top:0">${esc(title)}</h3>` + fields.map((f) => `<label class="lbl" style="margin-top:8px">${esc(f.label)}${f.textarea
+    ? `<textarea name="${f.name}" required>${esc(f.value || '')}</textarea>`
+    : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" required>`}</label>`).join(''), { okText: 'Kaydet' });
+  return r && fields.every((f) => String(r[f.name] || '').trim()) ? r : null;
 }
 
 function modal(html, onSubmit) {
@@ -489,7 +520,7 @@ function editArticle(law, a) {
   (f) => a ? api('/api/articles/' + a.id, { method: 'PUT', body: f }) : api(`/api/laws/${law.id}/articles`, { body: f }));
   if (a) {
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Sil';
-    del.onclick = async () => { if (confirm('Madde silinsin mi?')) { try { await api('/api/articles/' + a.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
+    del.onclick = async () => { if (await askConfirm('Madde silinsin mi?')) { try { await api('/api/articles/' + a.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
     $('[data-extra]', wrap).appendChild(del);
   }
 }
@@ -507,7 +538,7 @@ function editRate(r) {
   (f) => { f.verified = !!f.verified; return r ? api('/api/rates/' + r.id, { method: 'PUT', body: f }) : api('/api/rates', { body: f }); });
   if (r) {
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Sil';
-    del.onclick = async () => { if (confirm('Silinsin mi?')) { try { await api('/api/rates/' + r.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
+    del.onclick = async () => { if (await askConfirm('Silinsin mi?')) { try { await api('/api/rates/' + r.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
     $('[data-extra]', wrap).appendChild(del);
   }
 }

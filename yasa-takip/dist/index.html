@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f2a47">
+<title>Yusuf'un Yasa Takip Otomasyonu</title>
+<meta name="claude:search" content="Belediye mevzuatı için kanun takip ve arama programının test sürümü. Kullanıcı girişi, Türkçe karakter duyarsız mevzuat araması, kitap rafı görünümünde kanun kitapçığı, yapay zekâ ile madde yorumlama, emlak vergisi hesaplama, oranlar, notlar ve soru-cevap arşivi içerir. Lacivert-altın renkli, yan menülü bir yönetim paneli görünümündedir.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖</text></svg>">
+<style>
+:root {
+  --navy: #0f2a47; --navy2: #17406b; --gold: #c9a227; --bg: #f3f5f8; --card: #fff; --text: #17202b;
+  --muted: #64748b; --border: #e2e8f0; --ok: #15803d; --warn: #b45309; --danger: #b91c1c; --mark: #fff3a3;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--navy2); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.err { color: var(--danger); min-height: 1.2em; }
+
+/* Giriş */
+.login { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(135deg, var(--navy), var(--navy2)); padding: 16px; }
+.login-card { background: #fff; padding: 32px; border-radius: 16px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.login-card .logo { font-size: 48px; text-align: center; }
+.login-card h1 { font-size: 20px; text-align: center; margin: 4px 0; color: var(--navy); }
+.login-card p { text-align: center; margin-top: 0; }
+.login-card label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0; }
+.login-card input { display: block; width: 100%; margin-top: 4px; }
+
+/* Yerleşim */
+.app { display: grid; grid-template-columns: 230px 1fr; grid-template-rows: 56px 1fr; min-height: 100vh; }
+.top { grid-column: 1 / -1; background: var(--navy); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px; position: sticky; top: 0; z-index: 10; }
+.brand { font-weight: 700; font-size: 17px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand span { color: #fff; }
+.who { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.icon-btn { display: none; background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
+.nav { background: #fff; border-right: 1px solid var(--border); padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+.nav a { padding: 10px 12px; border-radius: 8px; cursor: pointer; text-decoration: none; color: var(--text); font-weight: 500; }
+.nav a:hover { background: var(--bg); }
+.nav a.active { background: var(--navy); color: #fff; }
+.main { padding: 20px; max-width: 1200px; width: 100%; }
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; }
+  .icon-btn { display: block; }
+  .nav { position: fixed; top: 56px; left: 0; bottom: 0; width: 240px; z-index: 9; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 20px rgba(0,0,0,.1); }
+  .nav.open { transform: none; }
+  .brand span { font-size: 14px; }
+  .main { padding: 12px; }
+}
+
+/* Bileşenler */
+h2 { margin: 0 0 12px; color: var(--navy); font-size: 21px; }
+h3 { margin: 16px 0 8px; color: var(--navy); font-size: 16px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 28px; color: var(--navy); }
+input, select, textarea { border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; background: #fff; outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--navy2); box-shadow: 0 0 0 3px rgba(23,64,107,.12); }
+textarea { width: 100%; min-height: 90px; resize: vertical; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1; min-width: 200px; }
+.btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+.btn.gold { background: var(--gold); border-color: var(--gold); color: #1d1600; }
+.btn.danger { color: var(--danger); }
+.btn.small { padding: 4px 10px; font-size: 13px; }
+.btn.ghost { background: transparent; color: inherit; border-color: rgba(255,255,255,.4); }
+.btn:disabled { opacity: .5; cursor: wait; }
+.login-card .btn { width: 100%; margin-top: 8px; padding: 11px; }
+.badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; font-weight: 600; }
+.badge.ok { background: #dcfce7; color: var(--ok); }
+.badge.warn { background: #fef3c7; color: var(--warn); }
+.badge.cat { background: #e0e7ff; color: #3730a3; }
+mark { background: var(--mark); padding: 0 1px; }
+.result { cursor: pointer; }
+.result:hover { border-color: var(--navy2); }
+.result .t { font-weight: 700; color: var(--navy); }
+.snip { color: #334155; margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { border: 1px solid var(--border); background: #fff; border-radius: 16px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
+.chip:hover { border-color: var(--navy2); }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 14px; }
+th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+
+/* Kitapçık */
+.book { display: grid; grid-template-columns: 260px 1fr; gap: 12px; }
+.toc { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px; max-height: calc(100vh - 220px); overflow-y: auto; position: sticky; top: 72px; }
+.toc a { display: block; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 14px; cursor: pointer; }
+.toc a:hover { background: var(--bg); }
+.article { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 10px; scroll-margin-top: 72px; }
+.article.flash { animation: flash 1.6s; }
+@keyframes flash { 0% { background: var(--mark); } 100% { background: #fff; } }
+.article h4 { margin: 0 0 6px; color: var(--navy); }
+.article .body { white-space: pre-wrap; }
+.shelf { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.bookcard { background: linear-gradient(160deg, var(--navy), var(--navy2)); color: #fff; border-radius: 6px 12px 12px 6px; padding: 16px; min-height: 150px; cursor: pointer; border-left: 8px solid var(--gold); display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 12px rgba(15,42,71,.2); }
+.bookcard:hover { transform: translateY(-2px); }
+.bookcard .no { font-size: 13px; opacity: .8; }
+.bookcard .ttl { font-weight: 700; font-size: 16px; }
+@media (max-width: 800px) { .book { grid-template-columns: 1fr; } .toc { position: static; max-height: 220px; } }
+
+/* Cevap */
+.answer h2 { font-size: 17px; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--gold); }
+.answer h2:first-child { margin-top: 0; }
+.answer ul, .answer ol { padding-left: 22px; }
+.answer p { margin: 6px 0; }
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--navy); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.toast.error { background: var(--danger); }
+.banner { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 14px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 12px; flex-wrap: wrap; }
+.tabs button { border: 0; background: none; padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button.active { color: var(--navy); border-bottom-color: var(--gold); }
+.form-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.form-grid label, .lbl { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; color: var(--muted); gap: 4px; }
+@media print { .top, .nav, .no-print { display: none !important; } .app { display: block; } }
+
+</style>
+</head>
+<body>
+
+<!-- GİRİŞ -->
+<section id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <div class="logo">⚖</div>
+    <h1>Yusuf'un Yasa Takip Otomasyonu</h1>
+    <p class="muted">Mevzuat arama · Kanun kitapçığı · Yapay zekâ destekli yorum</p>
+    <label>Kullanıcı adı<input name="username" autocomplete="username" required></label>
+    <label>Şifre<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Giriş yap</button>
+    <p class="muted" style="font-size:13px;margin-top:12px">🧪 Test sürümü — <b>admin / admin123</b> (yönetici) veya <b>personel / personel123</b></p>
+    <p id="loginErr" class="err"></p>
+  </form>
+</section>
+
+<!-- UYGULAMA -->
+<div id="app" class="app hidden">
+  <header class="top">
+    <button id="menuBtn" class="icon-btn" aria-label="Menü">☰</button>
+    <div class="brand">⚖ <span>Yusuf'un Yasa Takip Otomasyonu</span></div>
+    <div class="who"><span id="whoName"></span> <button id="logoutBtn" class="btn small ghost">Çıkış</button></div>
+  </header>
+  <nav id="nav" class="nav">
+    <a data-view="home">🏠 Ana sayfa</a>
+    <a data-view="search">🔎 Mevzuatta ara</a>
+    <a data-view="ask">🤖 Yapay zekâya sor</a>
+    <a data-view="library">📚 Kanun kitapçığı</a>
+    <a data-view="calc">🧮 Hesaplama</a>
+    <a data-view="rates">📊 Oranlar & tarifeler</a>
+    <a data-view="notes">📝 Kurum içi notlar</a>
+    <a data-view="history">🕘 Soru-cevap arşivi</a>
+    <a data-view="admin" class="admin-only">⚙ Yönetim</a>
+    <a data-view="account">👤 Hesabım</a>
+  </nav>
+  <main id="main" class="main"></main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script>const SEED = {"LAWS":[{"no":"1319","title":"Emlak Vergisi Kanunu","short_name":"Emlak Vergisi Kanunu","category":"Vergi","rg_date":"11.08.1970","source_url":"https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1319&MevzuatTur=1&MevzuatTertip=5","summary":"Bina, arsa ve arazilerin emlak vergisi; vergi değeri, oranlar, muafiyet ve istisnalar, ödeme zamanı.","articles":[["1","Bina vergisinin konusu","Türkiye sınırları içinde bulunan binalar, bu Kanun hükümlerine göre bina vergisine tabidir."],["3","Vergi mükellefi","Bina vergisini, binanın maliki, varsa intifa hakkı sahibi, her ikisi de yoksa binaya malik gibi tasarruf edenler öder. Paylı mülkiyette paydaşlar hisseleri oranında mükelleftir."],["4","Daimi muaflıklar (bina)","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nGenel ve özel bütçeli idareler, il özel idareleri, belediyeler ve köy tüzel kişilerine ait olup kamu hizmetinde kullanılan binalar; ibadethaneler; kanunla kurulan bazı kurumların binaları gibi maddede sayılan binalar bina vergisinden daimi olarak muaftır."],["8","Vergi oranı (bina)","Bina vergisi, binanın vergi değeri üzerinden hesaplanır. Bina vergisinin oranı meskenlerde binde 1, diğer binalarda binde 2'dir. Bu oranlar büyükşehir belediye sınırları ve mücavir alanlar içinde %100 artırımlı uygulanır.\nÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nGelirleri sadece kanunda sayılan gelirlerden ibaret olan ve Türkiye sınırları içinde brüt 200 m²'yi aşmayan tek meskeni bulunan emekliler, hiçbir geliri olmayanlar, gaziler, engelliler ile şehit dul ve yetimleri için bu meskenlere ait bina vergisi sıfır oranında uygulanır."],["12","Arazi vergisinin konusu","Türkiye sınırları içinde bulunan arazi ve arsalar, bu Kanun hükümlerine göre arazi vergisine tabidir."],["18","Vergi oranı (arazi/arsa)","Arazi vergisinin oranı binde 1'dir. Arsalarda bu oran binde 3'tür. Bu oranlar büyükşehir belediye sınırları ve mücavir alanlar içinde %100 artırımlı uygulanır."],["29","Vergi değeri","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBina, arsa ve arazinin vergi değeri; takdir komisyonlarınca belirlenen asgari ölçüde birim değerler ve bina inşaat maliyet bedelleri esas alınarak hesaplanır. Takdir yapılmayan yıllarda bir önceki yılın vergi değeri, o yıl için belirlenen yeniden değerleme oranının yarısı kadar artırılarak bulunur."],["30","Ödeme zamanı","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nEmlak vergisi yıllık olarak tarh edilir ve iki eşit taksitte ödenir: birinci taksit Mart, Nisan ve Mayıs aylarında; ikinci taksit Kasım ayında."]]},{"no":"2464","title":"Belediye Gelirleri Kanunu","short_name":"Belediye Gelirleri Kanunu","category":"Vergi","rg_date":"29.05.1981","source_url":"https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=2464&MevzuatTur=1&MevzuatTertip=5","summary":"Belediyelerin vergi, harç, harcamalara katılma payları ve ücret tarifeleri.","articles":[["1","Kapsam","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBu Kanunda yazılı vergi, harç ve harcamalara katılma payları belediyelerce alınır."],["12","İlan ve reklam vergisinin konusu","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBelediye sınırları içinde yapılan her türlü ilan ve reklamlar ilan ve reklam vergisine tabidir."],["Mükerrer 44","Çevre temizlik vergisi","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBelediye sınırları ve mücavir alanlar içinde bulunan konut, işyeri ve diğer binalar, belediyenin çevre temizlik hizmetlerinden yararlanması nedeniyle çevre temizlik vergisine tabidir. Konutlar için vergi su tüketimi üzerinden (m³ başına), işyerleri için bina gruplarına göre belirlenen tarifeye göre alınır. Tutarlar her yıl yeniden değerleme oranında artırılır."],["97","Ücret tarifesi","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBelediyeler, kanunla belirlenmemiş hizmetleri için belediye meclisince belirlenen tarifelere göre ücret alabilir."]]},{"no":"5393","title":"Belediye Kanunu","short_name":"Belediye Kanunu","category":"Belediye","rg_date":"13.07.2005","source_url":"https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=5393&MevzuatTur=1&MevzuatTertip=5","summary":"Belediyenin kuruluşu, organları, görev ve yetkileri, mahalle yönetimi.","articles":[["3","Tanımlar","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBelediye: Belde sakinlerinin mahallî müşterek nitelikteki ihtiyaçlarını karşılamak üzere kurulan ve karar organı seçmenler tarafından seçilerek oluşturulan, idarî ve malî özerkliğe sahip kamu tüzel kişisidir."],["9","Mahalle","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nMahalle, belediye meclisinin kararıyla kurulur, kaldırılır, birleştirilir veya adı ve sınırları değiştirilir. Mahalle muhtar ve ihtiyar heyeti tarafından yönetilir."],["15","Belediyenin yetkileri ve imtiyazları","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBelediye; vergi, resim, harç, katkı ve katılma paylarını tarh, tahakkuk ve tahsil etmek; ücrete tabi hizmetler için ücret tarifesi belirlemek gibi yetkilere sahiptir."]]},{"no":"6360","title":"On Üç İlde Büyükşehir Belediyesi ve Yirmi Altı İlçe Kurulması ile Bazı Kanun ve Kanun Hükmünde Kararnamelerde Değişiklik Yapılmasına Dair Kanun","short_name":"Büyükşehir (6360) Kanunu","category":"Belediye","accepted_date":"12.11.2012","rg_date":"06.12.2012","rg_no":"28489","source_url":"https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=6360&MevzuatTur=1&MevzuatTertip=5","summary":"Yeni büyükşehirlerin kurulması; büyükşehir sınırının il mülki sınırı olması, köy ve belde belediyelerinin tüzel kişiliğinin kaldırılıp mahalleye dönüştürülmesi ve geçiş hükümleri.","articles":[["1","Amaç / kapsam","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nBu Kanunla bazı illerde büyükşehir belediyesi ve yeni ilçeler kurulmuş; büyükşehir belediyesi bulunan illerde köy ve belde belediyelerinin tüzel kişiliği kaldırılarak bağlı oldukları ilçe belediyesine mahalle olarak katılmaları düzenlenmiştir."],["Geçici 1","Geçiş hükümleri","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nTüzel kişiliği kaldırılan köy ve belde belediyelerinin mal, hak, borç ve personelinin devri ile geçiş dönemi işlemleri bu madde ve izleyen geçici maddelerde düzenlenmiştir. Köyden mahalleye dönüşen yerlerde vergi, harç ve ücretlere ilişkin geçiş/muafiyet hükümlerinin tam metni, süresi ve sonraki değişiklikleri resmî metinden kontrol edilmelidir."],["36","Yürürlük","ÖZET — resmî metin değildir; mevzuat.gov.tr'den içe aktarılınca güncellenir.\nKanunun bazı hükümleri yayımı tarihinde, büyükşehir ve köy/belde dönüşümüne ilişkin hükümleri ise ilk mahalli idareler genel seçiminde (30 Mart 2014) yürürlüğe girmiştir."]]}],"NOTES":[{"law":"6360","title":"Bilgi kartı: Köyden mahalleye dönüşen yerlerde vergi/harç muafiyeti (doğrulanacak)","body":"Sık sorulan soru. Cevap verirken şu 5 noktayı mutlaka kontrol et:\n1) Dayanak madde ve fıkra (6360 s.K. geçici maddeler + 2464 / 1319 ilgili maddeler)\n2) Kimlere uygulanıyor? (tüzel kişiliği kaldırılarak mahalleye dönüşen köyler / kırsal nitelikli mahalleler)\n3) Hangi vergi/harç/ücretler kapsamda (emlak vergisi, ÇTV, harçlar, su vb.)\n4) Başlangıç tarihi (dönüşümün yürürlüğe girdiği 30.03.2014) ve süre; sonraki kanunlarla yapılan uzatmalar / kalıcı düzenlemeler\n5) Şartlar (ör. belediye meclisi kararı, kırsal nitelik tespiti)\n→ \"Yapay Zekâya Sor\" ekranında \"Sadece resmî kaynaklar\" seçerek güncel durumu kaynaklı olarak araştır."}],"RATES":[[2026,"Emlak vergisi — mesken","emlak.mesken",0.001,"binde 1","1319 s.K. md. 8"],[2026,"Emlak vergisi — diğer binalar","emlak.diger_bina",0.002,"binde 2","1319 s.K. md. 8"],[2026,"Emlak vergisi — arsa","emlak.arsa",0.003,"binde 3","1319 s.K. md. 18"],[2026,"Emlak vergisi — arazi","emlak.arazi",0.001,"binde 1","1319 s.K. md. 18"],[2026,"Emlak vergisi — büyükşehir/mücavir alan artırımı","emlak.buyuksehir_artirim",1,"%100 artırımlı","1319 s.K. md. 8, 18"],[2026,"Yeniden değerleme oranı","vuk.yeniden_degerleme",null,"— (GİB tebliğinden girilecek)","213 s.VUK mükerrer md. 298"]]};</script>
+<script>
+// TEST SÜRÜMÜ: Sunucu olmadan, tarayıcı içinde çalışan arka uç.
+// Gerçek programdaki /api/... uçlarının aynısını taklit eder; veriler bu tarayıcıda (localStorage) tutulur.
+// Yapay zekâ: claude.ai sayfa yeteneği "sample" ile Claude'a sorulur (web araması yok, kütüphane araçlarıyla çalışır).
+/* global SEED */
+(() => {
+  'use strict';
+  const KEY = 'yt_demo_v1';
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const samplePromise = (window.claude && window.claude.use) ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+
+  const norm = (s) => String(s || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const STOP = new Set('ve veya ile mi mu mı mü bu su şu bir icin için de da ki ne nedir nasil nasıl hangi var yok olan olarak gibi'.split(' ').map(norm));
+  const now = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+  const fail = (msg) => { throw new Error(msg); };
+  const str = (v) => (v == null ? null : String(v).trim() || null);
+
+  // ---------- Depo ----------
+  let db;
+  function fresh() {
+    const t = now();
+    const d = { seq: 0, users: [], laws: [], articles: [], notes: [], rates: [], history: [], audit: [] };
+    const id = () => ++d.seq;
+    d.users.push({ id: id(), username: 'admin', full_name: 'Yusuf', password: 'admin123', role: 'admin', active: 1, created_at: t });
+    d.users.push({ id: id(), username: 'personel', full_name: 'Deneme Personel', password: 'personel123', role: 'kullanici', active: 1, created_at: t });
+    for (const L of SEED.LAWS) {
+      const law = { id: id(), type: 'Kanun', no: L.no, title: L.title, short_name: L.short_name, category: L.category, accepted_date: L.accepted_date || null,
+        rg_date: L.rg_date || null, rg_no: L.rg_no || null, source_url: L.source_url, summary: L.summary, verified: 0, last_checked: null, updated_at: t };
+      d.laws.push(law);
+      L.articles.forEach(([madde_no, heading, body], i) => d.articles.push({ id: id(), law_id: law.id, ord: i + 1, madde_no, heading, body, amendment_note: null }));
+    }
+    for (const n of SEED.NOTES) d.notes.push({ id: id(), law_id: d.laws.find((l) => l.no === n.law)?.id ?? null, article_id: null, title: n.title, body: n.body, username: 'admin', created_at: t });
+    for (const [year, subject, key, value, value_text, legal_basis] of SEED.RATES) d.rates.push({ id: id(), year, subject, key, value, value_text, legal_basis, description: null, verified: 0 });
+    return d;
+  }
+  function load() {
+    if (db) return db;
+    try { const s = localStorage.getItem(KEY); if (s) return (db = JSON.parse(s)); } catch { /* yok */ }
+    return (db = fresh());
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* tarayıcı izin vermiyorsa sadece bellekte */ } }
+  const nextId = () => ++load().seq;
+  const audit = (u, action, detail = '') => { load().audit.unshift({ id: nextId(), username: u, action, detail: String(detail).slice(0, 300), created_at: now() }); db.audit.length = Math.min(db.audit.length, 300); };
+  const lawLabel = (l) => [l.no ? `${l.no} sayılı` : '', l.short_name || l.title].filter(Boolean).join(' ');
+
+  // ---------- Arama ----------
+  function terms(q) { return norm(q).split(' ').filter((t) => t.length > 1 && !STOP.has(t)); }
+  function searchArticles(q, { lawId = null, limit = 50 } = {}) {
+    const d = load(), ts = terms(q);
+    if (!ts.length) return { rows: [], partial: false };
+    const prep = d.articles.filter((a) => !lawId || a.law_id === lawId).map((a) => {
+      const law = d.laws.find((l) => l.id === a.law_id);
+      const head = norm(`${law.no} ${law.title} ${law.short_name || ''} madde ${a.madde_no} ${a.heading || ''}`).split(' ');
+      const body = norm(`${a.body} ${a.amendment_note || ''}`).split(' ');
+      return { a, law, head, body };
+    });
+    const run = (any) => prep.map((p) => {
+      let score = 0, hits = 0;
+      for (const t of ts) {
+        const h = p.head.filter((w) => w.startsWith(t)).length, b = p.body.filter((w) => w.startsWith(t)).length;
+        if (h || b) hits++;
+        score += h * 3 + Math.min(b, 5);
+      }
+      return { p, score, ok: any ? hits > 0 : hits === ts.length };
+    }).filter((x) => x.ok).sort((x, y) => y.score - x.score).slice(0, limit);
+    let res = run(false), partial = false;
+    if (!res.length) { res = run(true); partial = res.length > 0; }
+    return { partial, rows: res.map(({ p }) => ({ ...p.a, law: p.law, snip: snippet(p.a.body, ts) })) };
+  }
+  function snippet(body, ts) {
+    const words = String(body).split(/\s+/);
+    const hit = (w) => { const n = norm(w); return n && ts.some((t) => n.split(' ').some((x) => x.startsWith(t))); };
+    let first = words.findIndex(hit);
+    if (first < 0) first = 0;
+    const start = Math.max(0, first - 8), part = words.slice(start, start + 28);
+    return (start > 0 ? '… ' : '') + part.map((w) => (hit(w) ? `[[${w}]]` : w)).join(' ') + (start + 28 < words.length ? ' …' : '');
+  }
+  function searchNotes(q, limit = 10) {
+    const ts = terms(q).filter((t) => t.length > 2);
+    if (!ts.length) return [];
+    return load().notes.map((n) => ({ n, hit: ts.filter((t) => norm(`${n.title} ${n.body}`).includes(t)).length }))
+      .filter((x) => x.hit).sort((a, b) => b.hit - a.hit).slice(0, limit).map((x) => x.n);
+  }
+
+  // ---------- Hesaplama ----------
+  const DEFAULTS = { 'emlak.mesken': 0.001, 'emlak.diger_bina': 0.002, 'emlak.arsa': 0.003, 'emlak.arazi': 0.001, 'emlak.buyuksehir_artirim': 1 };
+  const TURLER = { mesken: ['emlak.mesken', 'Mesken (konut)', '1319 s.K. md. 8'], diger_bina: ['emlak.diger_bina', 'Diğer bina (işyeri vb.)', '1319 s.K. md. 8'],
+    arsa: ['emlak.arsa', 'Arsa', '1319 s.K. md. 18'], arazi: ['emlak.arazi', 'Arazi', '1319 s.K. md. 18'] };
+  const rate = (key, year) => {
+    const r = load().rates.filter((x) => x.key === key && x.year <= year && x.value != null).sort((a, b) => b.year - a.year)[0];
+    return r ? { value: Number(r.value), year: r.year, verified: !!r.verified } : { value: DEFAULTS[key], year: null, verified: false };
+  };
+  const tl = (n) => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+  const binde = (r) => `binde ${+(r * 1000).toFixed(3)}`;
+  function emlak(b) {
+    const tur = TURLER[b.tur] || fail('Tür seçin.');
+    const deger = Number(String(b.vergiDegeri ?? '').replace(/\./g, '').replace(',', '.'));
+    if (!(deger > 0)) fail('Vergi değeri (TL) girin.');
+    const year = Number(b.year) || new Date().getFullYear();
+    const hisse = b.hisse ? Math.min(Math.max(Number(String(b.hisse).replace(',', '.')), 0), 1) : 1;
+    const oran = rate(tur[0], year), art = b.buyuksehir ? rate('emlak.buyuksehir_artirim', year) : null;
+    const sifir = b.sifirOran && b.tur === 'mesken';
+    const uyg = sifir ? 0 : oran.value * (art ? 1 + art.value : 1);
+    const yillik = deger * uyg * hisse;
+    const adimlar = [`Tür: ${tur[1]} — dayanak ${tur[2]}`, `Temel oran: ${binde(oran.value)}${oran.year ? ` (${oran.year} tablosu)` : ''}`];
+    if (art) adimlar.push(`Büyükşehir / mücavir alan artırımı: %${art.value * 100} → ${binde(oran.value * (1 + art.value))}`);
+    if (sifir) adimlar.push('Sıfır oran uygulandı (1319 s.K. md. 8 şartları sağlanıyorsa).');
+    if (hisse !== 1) adimlar.push(`Hisse oranı: ${hisse}`);
+    adimlar.push(`Hesap: ${tl(deger)} × ${binde(uyg)}${hisse !== 1 ? ' × ' + hisse : ''} = ${tl(yillik)}`);
+    adimlar.push(`Taksitler: 1. taksit (Mart-Nisan-Mayıs) ${tl(yillik / 2)}, 2. taksit (Kasım) ${tl(yillik / 2)}`);
+    return { yillik: Math.round(yillik * 100) / 100, taksit: Math.round(yillik * 50) / 100, adimlar,
+      uyari: (!oran.verified ? 'Oranlar "doğrulandı" olarak işaretli değil; güncel mevzuattan kontrol edin. ' : '') + 'Vergi değeri takdir komisyonu birim değerlerine göre belirlenir; bu ekran sadece vergi tutarını hesaplar.' };
+  }
+
+  // ---------- Yapay zekâ ----------
+  const SYSTEM = `Sen "Yusuf'un Yasa Takip Otomasyonu" programının mevzuat uzmanısın. Türkiye'de belediye gelirleri, mahalli idareler,
+emlak vergisi, harçlar, vergi usulü ve imar mevzuatında belediye personeline cevap hazırlayan kullanıcıya yardım ediyorsun.
+Kullanıcı bu cevabı telefonda arayan belediye çalışanına aktaracak.
+
+Araçların: search_library (programın kendi kütüphanesinde arama) ve read_article (madde tam metni). Önce bunları kullan.
+Bu test sürümünde internet araması YOK. Kütüphanede bulunmayan bilgiyi kendi bilginden verebilirsin ama o cümleleri
+"Genel bilgi (doğrulanmalı):" diye başlat. Kütüphanedeki "⚠ doğrulanmamış" maddeler özet metinlerdir; kesin hüküm gibi sunma.
+
+Kurallar: Türkçe, sade, kesin yaz. Her hüküm için kanun + sayı + madde ver. Kaynağa dayanmayan çıkarımı "Yorum:" ile başlat.
+Tarih, süre, oran ve madde numarasını emin değilsen yazma, "tespit edilemedi / resmî metinden kontrol edilmeli" de; asla uydurma.
+Hesaplama varsa formülü ve rakamlı örneği adım adım göster.
+
+Cevabı tam olarak şu Markdown başlıklarıyla ver (boş kalan başlığa "—" yaz):
+## Kısa cevap
+## Yasal dayanak
+## Şartlar
+## Başlangıç – bitiş tarihi / süre
+## Hesaplama / uygulama örneği
+## Değişiklik geçmişi ve dikkat edilecekler
+## Kaynaklar
+Son satır: "_Bu cevap bilgilendirme amaçlıdır; resmî görüş yerine geçmez._"`;
+
+  function context(q) {
+    const { rows } = searchArticles(q, { limit: 8 });
+    const notes = searchNotes(q, 5);
+    const parts = rows.map((r) => `[madde id=${r.id}] ${lawLabel(r.law)} — Madde ${r.madde_no}${r.heading ? ' (' + r.heading + ')' : ''} ${r.law.verified ? '✔ resmî' : '⚠ doğrulanmamış'}\n${r.body}`);
+    for (const n of notes) parts.push(`[kurum notu] ${n.title}\n${n.body}`);
+    return { text: parts.join('\n\n---\n\n') || '(Kütüphanede doğrudan eşleşen madde yok; search_library ile farklı kelimeler dene.)', rows, notes };
+  }
+  const localRef = (a) => { const law = load().laws.find((l) => l.id === a.law_id); return { id: a.id, law_id: a.law_id, label: `${lawLabel(law)} md. ${a.madde_no}`, verified: !!law.verified }; };
+
+  async function askAI(question, onText) {
+    const ctx = context(question);
+    const used = new Map(ctx.rows.map((r) => [r.id, localRef(r)]));
+    const sample = await samplePromise;
+    const offline = (why) => ({ offline: true, sources: [], local: [...used.values()], answer: ['## Kısa cevap', why,
+      'Aşağıda yerel kütüphanede sorunuzla ilgili bulunan maddeler listelendi.', '', '## Yerel kütüphanede bulunanlar',
+      ...(used.size ? [...used.values()].map((l) => `- ${l.label} ${l.verified ? '✔' : '⚠ doğrulanmamış'}`) : ['— İlgili madde bulunamadı.']),
+      ...(ctx.notes.length ? ['', '## Kurum içi notlar', ...ctx.notes.map((n) => `- ${n.title}`)] : []),
+      '', '_Bu cevap bilgilendirme amaçlıdır; resmî görüş yerine geçmez._'].join('\n') });
+    if (!sample) return offline('Yapay zekâ bu görünümde kullanılamıyor (sayfayı claude.ai üzerinde açın).');
+    const tools = [
+      { name: 'search_library', description: 'Programın mevzuat kütüphanesinde kelime araması yapar. Madde id, kanun, madde no ve kısa parça döner.',
+        inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+        execute: ({ query }) => searchArticles(String(query || ''), { limit: 8 }).rows.map((r) => { used.set(r.id, localRef(r)); return { id: r.id, kanun: lawLabel(r.law), madde: r.madde_no, baslik: r.heading, dogrulandi: !!r.law.verified, parca: r.snip.replace(/\[\[|\]\]/g, '') }; }) },
+      { name: 'read_article', description: 'Verilen madde id için maddenin tam metnini döner.',
+        inputSchema: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
+        execute: ({ id }) => { const a = load().articles.find((x) => x.id === Number(id)); if (!a) throw new Error('Madde yok'); used.set(a.id, localRef(a)); const law = load().laws.find((l) => l.id === a.law_id); return { kanun: lawLabel(law), madde: a.madde_no, baslik: a.heading, dogrulandi: !!law.verified, metin: a.body }; } },
+    ];
+    try {
+      const r = await sample([{ role: 'user', content: `${SYSTEM}\n\n=====\nKÜTÜPHANEDEN İLK BULUNANLAR:\n\n${ctx.text}\n\n=====\nSORU: ${question}` }],
+        { tools, modelTier: 'complex', cache: false, onText: onText ? ({ text }) => onText(text) : undefined });
+      return { answer: (r.text || '').trim() + (r.truncated ? '\n\n_(Cevap uzunluk sınırında kesildi.)_' : ''), sources: [], local: [...used.values()] };
+    } catch (e) {
+      if (e && e.code === 'not_granted') return offline('Yapay zekâ izni verilmedi.');
+      if (e && e.code === 'rate_limited') fail('Yapay zekâ şu an yoğun; bir dakika sonra tekrar deneyin.');
+      fail('Yapay zekâ hatası: ' + ((e && e.message) || e));
+    }
+  }
+
+  // ---------- Rotalar ----------
+  const R = [];
+  const on = (method, pattern, fn, auth = true) => {
+    const keys = [];
+    R.push({ method, re: new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => (keys.push(k), '([^/?]+)')) + '$'), keys, fn, auth });
+  };
+  const admin = (u) => { if (u.role !== 'admin') fail('Bu işlem için yönetici yetkisi gerekir.'); };
+  const byId = (arr, id) => arr.find((x) => x.id === Number(id));
+  const pubUser = (u) => ({ id: u.id, username: u.username, full_name: u.full_name, role: u.role, active: u.active, created_at: u.created_at });
+
+  on('POST', '/api/login', async ({ body }) => {
+    await sleep(150);
+    const u = load().users.find((x) => x.username === String(body.username || '').trim());
+    if (!u || !u.active || u.password !== body.password) { audit(String(body.username), 'giris-basarisiz'); save(); fail('Kullanıcı adı veya şifre yanlış.'); }
+    audit(u.username, 'giris'); save();
+    return { token: 'demo:' + u.username, user: pubUser(u) };
+  }, false);
+  on('GET', '/api/me', async ({ u }) => ({ user: pubUser(u), ai: (await Promise.race([samplePromise, sleep(4000).then(() => null)])) !== null }));
+  on('POST', '/api/me/password', ({ u, body }) => {
+    if (u.password !== body.current) fail('Mevcut şifre yanlış.');
+    if (!body.next || String(body.next).length < 6) fail('Yeni şifre en az 6 karakter olmalı.');
+    u.password = body.next; audit(u.username, 'sifre-degisti'); return { ok: true };
+  });
+  on('GET', '/api/stats', () => {
+    const d = load();
+    return { laws: d.laws.length, articles: d.articles.length, verified: d.laws.filter((l) => l.verified).length, notes: d.notes.length, questions: d.history.length,
+      recent: [...d.laws].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 5) };
+  });
+  on('GET', '/api/search', ({ u, q }) => {
+    const text = str(q.get('q'));
+    if (!text) return { rows: [], notes: [] };
+    const lawId = q.get('law') ? Number(q.get('law')) : null;
+    const { rows, partial } = searchArticles(text, { lawId });
+    audit(u.username, 'arama', text);
+    return { partial, rows: rows.map((r) => ({ id: r.id, law_id: r.law_id, law: lawLabel(r.law), madde_no: r.madde_no, heading: r.heading, snippet: r.snip, verified: !!r.law.verified })), notes: lawId ? [] : searchNotes(text) };
+  });
+  on('POST', '/api/ask', async ({ u, body, opts }) => {
+    const question = str(body.question) || fail('Soru boş olamaz.');
+    const r = await askAI(question, opts.onText);
+    const id = nextId();
+    load().history.unshift({ id, username: u.username, question, answer: r.answer, sources: { web: r.sources, local: r.local }, mode: r.offline ? 'yerel' : 'yapay zekâ', created_at: now() });
+    audit(u.username, 'soru', question);
+    return { ...r, id };
+  });
+  on('GET', '/api/history', ({ q }) => {
+    const t = norm(q.get('q') || '');
+    return load().history.filter((h) => !t || norm(h.question + ' ' + h.answer).includes(t)).slice(0, 100);
+  });
+  on('DELETE', '/api/history/:id', ({ u, p }) => { admin(u); db.history = db.history.filter((h) => h.id !== Number(p.id)); return { ok: true }; });
+
+  on('GET', '/api/laws', () => load().laws.map((l) => ({ ...l, article_count: db.articles.filter((a) => a.law_id === l.id).length }))
+    .sort((a, b) => a.category.localeCompare(b.category, 'tr') || (parseInt(a.no) || 0) - (parseInt(b.no) || 0)));
+  on('GET', '/api/laws/:id', ({ p }) => {
+    const law = byId(load().laws, p.id) || fail('Kanun bulunamadı.');
+    return { ...law, articles: db.articles.filter((a) => a.law_id === law.id).sort((a, b) => a.ord - b.ord), notes: db.notes.filter((n) => n.law_id === law.id) };
+  });
+  const LF = ['type', 'no', 'title', 'short_name', 'category', 'accepted_date', 'rg_date', 'rg_no', 'source_url', 'summary'];
+  const lawFields = (b) => Object.fromEntries(LF.map((f) => [f, str(b[f]) ?? (f === 'type' ? 'Kanun' : f === 'category' ? 'Diğer' : null)]));
+  on('POST', '/api/laws', ({ u, body }) => {
+    admin(u); if (!str(body.title)) fail('Kanun adı gerekli.');
+    const law = { id: nextId(), ...lawFields(body), verified: body.verified ? 1 : 0, updated_at: now() };
+    db.laws.push(law); audit(u.username, 'kanun-ekle', law.title); return { id: law.id };
+  });
+  on('PUT', '/api/laws/:id', ({ u, body, p }) => {
+    admin(u); const law = byId(load().laws, p.id) || fail('Kanun bulunamadı.');
+    Object.assign(law, lawFields(body), { verified: body.verified ? 1 : 0, updated_at: now() }); return { ok: true };
+  });
+  on('DELETE', '/api/laws/:id', ({ u, p }) => {
+    admin(u); const id = Number(p.id);
+    db.laws = db.laws.filter((l) => l.id !== id); db.articles = db.articles.filter((a) => a.law_id !== id); db.notes = db.notes.filter((n) => n.law_id !== id);
+    audit(u.username, 'kanun-sil', id); return { ok: true };
+  });
+  on('POST', '/api/laws/:id/articles', ({ u, body, p }) => {
+    admin(u); const law = byId(load().laws, p.id) || fail('Kanun bulunamadı.');
+    if (!str(body.madde_no) || !str(body.body)) fail('Madde no ve metin gerekli.');
+    const ord = Math.max(0, ...db.articles.filter((a) => a.law_id === law.id).map((a) => a.ord)) + 1;
+    const a = { id: nextId(), law_id: law.id, ord, madde_no: str(body.madde_no), heading: str(body.heading), body: str(body.body), amendment_note: str(body.amendment_note) };
+    db.articles.push(a); law.updated_at = now(); return { id: a.id };
+  });
+  on('PUT', '/api/articles/:id', ({ u, body, p }) => {
+    admin(u); const a = byId(load().articles, p.id) || fail('Madde bulunamadı.');
+    Object.assign(a, { madde_no: str(body.madde_no), heading: str(body.heading), body: str(body.body), amendment_note: str(body.amendment_note) }); return { ok: true };
+  });
+  on('DELETE', '/api/articles/:id', ({ u, p }) => { admin(u); db.articles = db.articles.filter((a) => a.id !== Number(p.id)); return { ok: true }; });
+  on('POST', '/api/import', ({ u }) => { admin(u); fail('Test sürümünde internet erişimi yok. mevzuat.gov.tr\'den içe aktarma, programın sunucu sürümünde (npm run import) çalışır. Burada "Kanun ekle" ile elle madde girebilirsiniz.'); });
+
+  on('GET', '/api/notes', () => load().notes.map((n) => { const l = byId(db.laws, n.law_id), a = byId(db.articles, n.article_id); return { ...n, no: l?.no, law_title: l?.title, madde_no: a?.madde_no }; }).sort((a, b) => b.id - a.id));
+  on('POST', '/api/notes', ({ u, body }) => {
+    if (!str(body.title) || !str(body.body)) fail('Not başlığı ve metni gerekli.');
+    const articleId = body.article_id ? Number(body.article_id) : null;
+    const lawId = body.law_id ? Number(body.law_id) : (byId(load().articles, articleId)?.law_id ?? null);
+    const n = { id: nextId(), law_id: lawId, article_id: articleId, title: str(body.title), body: str(body.body), username: u.username, created_at: now() };
+    db.notes.push(n); return { id: n.id };
+  });
+  on('DELETE', '/api/notes/:id', ({ u, p }) => {
+    const n = byId(load().notes, p.id) || fail('Not bulunamadı.');
+    if (n.username !== u.username && u.role !== 'admin') fail('Sadece kendi notunuzu silebilirsiniz.');
+    db.notes = db.notes.filter((x) => x !== n); return { ok: true };
+  });
+
+  on('GET', '/api/rates', () => [...load().rates].sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject, 'tr')));
+  const rateFields = (b) => ({ year: Number(b.year), subject: str(b.subject), key: str(b.key), value: b.value === '' || b.value == null ? null : Number(b.value),
+    value_text: str(b.value_text), legal_basis: str(b.legal_basis), description: str(b.description), verified: b.verified ? 1 : 0 });
+  on('POST', '/api/rates', ({ u, body }) => { admin(u); if (!body.year || !str(body.subject)) fail('Yıl ve konu gerekli.'); const r = { id: nextId(), ...rateFields(body) }; db.rates.push(r); return { id: r.id }; });
+  on('PUT', '/api/rates/:id', ({ u, body, p }) => { admin(u); Object.assign(byId(load().rates, p.id) || fail('Bulunamadı.'), rateFields(body)); return { ok: true }; });
+  on('DELETE', '/api/rates/:id', ({ u, p }) => { admin(u); db.rates = db.rates.filter((r) => r.id !== Number(p.id)); return { ok: true }; });
+  on('POST', '/api/calc/emlak', ({ body }) => emlak(body));
+
+  on('GET', '/api/users', ({ u }) => { admin(u); return load().users.map(pubUser); });
+  on('POST', '/api/users', ({ u, body }) => {
+    admin(u);
+    if (!/^[a-zA-Z0-9._-]{3,30}$/.test(body.username || '')) fail('Kullanıcı adı 3-30 karakter; harf, rakam, . _ - olabilir.');
+    if (!body.password || String(body.password).length < 6) fail('Şifre en az 6 karakter olmalı.');
+    if (load().users.some((x) => x.username === body.username)) fail('Bu kullanıcı adı zaten var.');
+    const n = { id: nextId(), username: body.username, full_name: str(body.full_name), password: body.password, role: body.role === 'admin' ? 'admin' : 'kullanici', active: 1, created_at: now() };
+    db.users.push(n); audit(u.username, 'kullanici-ekle', n.username); return { id: n.id };
+  });
+  on('PUT', '/api/users/:id', ({ u, body, p }) => {
+    admin(u); const t = byId(load().users, p.id) || fail('Kullanıcı bulunamadı.');
+    if (t.id === u.id && (body.active === false || body.role === 'kullanici')) fail('Kendi yönetici hesabınızı pasif yapamaz veya yetkisini düşüremezsiniz.');
+    if (body.password) { if (String(body.password).length < 6) fail('Şifre en az 6 karakter olmalı.'); t.password = body.password; }
+    if (body.role) t.role = body.role === 'admin' ? 'admin' : 'kullanici';
+    if (typeof body.active === 'boolean') t.active = body.active ? 1 : 0;
+    audit(u.username, 'kullanici-guncelle', t.username); return { ok: true };
+  });
+  on('GET', '/api/audit', ({ u }) => { admin(u); return load().audit; });
+
+  window.YT_API = async (path, opts = {}, state = {}) => {
+    const url = new URL(path, 'http://x');
+    const method = opts.method || (opts.body ? 'POST' : 'GET');
+    const r = R.find((x) => x.method === method && x.re.test(url.pathname)) || fail('Bulunamadı.');
+    const m = url.pathname.match(r.re);
+    const p = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    let u = null;
+    if (r.auth) {
+      const name = String(state.token || '').replace(/^demo:/, '');
+      u = load().users.find((x) => x.username === name && x.active);
+      if (!u) { setTimeout(() => { try { localStorage.removeItem('yt_token'); } catch { /* */ } location.reload(); }, 50); fail('Oturum sona erdi.'); }
+    }
+    const out = await r.fn({ u, body: opts.body || {}, q: url.searchParams, p, opts });
+    if (method !== 'GET' || url.pathname === '/api/search') save();
+    return JSON.parse(JSON.stringify(out ?? {}));
+  };
+  window.YT_RESET = () => { db = fresh(); save(); };
+})();
+
+</script>
+<script>
+// Yusuf'un Yasa Takip Otomasyonu — arayüz
+'use strict';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* izin yok */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* izin yok */ } },
+};
+const state = { token: store.get('yt_token'), user: JSON.parse(store.get('yt_user') || 'null'), ai: false, laws: [] };
+
+// ---------- API ----------
+// Test (tarayıcı) sürümünde window.YT_API sunucu yerine geçer.
+const api = (path, opts) => (window.YT_API ? window.YT_API(path, opts, state) : httpApi(path, opts));
+async function httpApi(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || (opts.body ? 'POST' : 'GET'),
+    headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/api/login') { logout(); throw new Error(data.error || 'Oturum sona erdi.'); }
+  if (!res.ok) throw new Error(data.error || 'Hata: ' + res.status);
+  return data;
+}
+
+function toast(msg, isErr = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' error' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+const fail = (e) => toast(e.message || String(e), true);
+
+// Basit ve güvenli Markdown -> HTML (başlık, kalın, italik, liste, link)
+function md(src) {
+  const inline = (s) => esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<i>$2</i>')
+    .replace(/(^|\s)_(.+?)_(?=\s|$|[.,;:])/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  const out = [];
+  let list = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const raw of String(src || '').split('\n')) {
+    const line = raw.trimEnd();
+    let m;
+    if ((m = line.match(/^#{1,4}\s+(.*)/))) { close(); out.push(`<h2>${inline(m[1])}</h2>`); }
+    else if ((m = line.match(/^\s*[-*•]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); }
+    else if (!line.trim()) { close(); }
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return out.join('');
+}
+const hl = (snip) => esc(snip).replace(/\[\[/g, '<mark>').replace(/\]\]/g, '</mark>');
+const lawName = (l) => `${l.no ? l.no + ' sayılı ' : ''}${l.short_name || l.title}`;
+const vBadge = (v) => v ? '<span class="badge ok">✔ resmî metin</span>' : '<span class="badge warn">⚠ doğrulanmadı</span>';
+
+// ---------- Oturum ----------
+function logout() {
+  state.token = null; state.user = null;
+  store.del('yt_token'); store.del('yt_user');
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  $('#loginErr').textContent = '';
+  try {
+    const r = await api('/api/login', { body: { username: f.get('username'), password: f.get('password') } });
+    state.token = r.token; state.user = r.user;
+    store.set('yt_token', r.token); store.set('yt_user', JSON.stringify(r.user));
+    e.target.reset();
+    start();
+  } catch (err) { $('#loginErr').textContent = err.message; }
+});
+$('#logoutBtn').onclick = logout;
+$('#menuBtn').onclick = () => $('#nav').classList.toggle('open');
+
+async function start() {
+  try {
+    const me = await api('/api/me');
+    state.user = me.user; state.ai = me.ai;
+  } catch { return; }
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#whoName').textContent = `${state.user.full_name || state.user.username} (${state.user.role === 'admin' ? 'yönetici' : 'kullanıcı'})`;
+  $$('.admin-only').forEach((a) => a.classList.toggle('hidden', state.user.role !== 'admin'));
+  route();
+}
+
+// ---------- Yönlendirme ----------
+$$('#nav a').forEach((a) => a.addEventListener('click', () => { location.hash = a.dataset.view; $('#nav').classList.remove('open'); }));
+window.addEventListener('hashchange', route);
+
+function route() {
+  if (!state.token) return;
+  const [view, ...rest] = (location.hash.slice(1) || 'home').split('/');
+  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+  const fn = VIEWS[view] || VIEWS.home;
+  const main = $('#main');
+  main.innerHTML = '<p class="muted"><span class="spinner"></span> Yükleniyor…</p>';
+  Promise.resolve(fn(main, ...rest.map(decodeURIComponent))).catch((e) => { main.innerHTML = `<div class="card err">${esc(e.message)}</div>`; });
+  window.scrollTo(0, 0);
+}
+const go = (h) => { location.hash = h; };
+
+// ---------- Ekranlar ----------
+const EXAMPLES = [
+  '6360 sayılı Kanunla köyden mahalleye dönüşen yerlerde emlak vergisi muafiyeti nasıl uygulanıyor, şartı nedir, ne zaman başladı, bitiş tarihi var mı?',
+  'Büyükşehirde arsa için emlak vergisi oranı kaçtır ve nasıl hesaplanır?',
+  'Tek meskeni olan emekliye bina vergisi sıfır oranı şartları nelerdir?',
+  'Çevre temizlik vergisi konutlarda nasıl hesaplanır?',
+];
+
+const VIEWS = {
+  async home(el) {
+    const s = await api('/api/stats');
+    el.innerHTML = `
+      <h2>Hoş geldin, ${esc(state.user.full_name || state.user.username)}</h2>
+      ${!s.verified ? '<div class="banner">⚠ Kütüphanede şu an <b>örnek (demo) özet metinler</b> var. Resmî metinler için Yönetim → <b>mevzuat.gov.tr\'den içe aktar</b> kullanın.</div>' : ''}
+      ${window.YT_API ? '<div class="banner">🧪 <b>Test sürümü:</b> veriler sadece bu tarayıcıda saklanır, internetten kanun çekme ve web araması kapalı. Yapay zekâ cevapları kütüphanedeki maddelere ve genel bilgiye dayanır.</div>' : ''}
+      ${!state.ai ? `<div class="banner">🤖 Yapay zekâ kapalı: ${window.YT_API ? 'bu görünümde Claude\'a erişilemiyor (sayfayı claude.ai üzerinde açın).' : 'sunucuda <code>ANTHROPIC_API_KEY</code> tanımlı değil.'} "Sor" ekranı şimdilik sadece yerel kütüphaneden madde listeler.</div>` : ''}
+      <form id="quick" class="card row">
+        <input class="grow" name="q" placeholder="Mevzuatta ara… (ör. köy muafiyet, emlak vergisi oranı)" autofocus>
+        <button class="btn primary">🔎 Ara</button>
+        <button type="button" id="quickAsk" class="btn gold">🤖 Yapay zekâya sor</button>
+      </form>
+      <div class="grid">
+        <div class="card stat"><b>${s.laws}</b>kanun / mevzuat</div>
+        <div class="card stat"><b>${s.articles}</b>madde</div>
+        <div class="card stat"><b>${s.notes}</b>kurum içi not</div>
+        <div class="card stat"><b>${s.questions}</b>cevaplanan soru</div>
+      </div>
+      <div class="card"><h3 style="margin-top:0">Son güncellenen mevzuat</h3>
+        ${s.recent.map((l) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+          <a href="#law/${l.id}">${esc(lawName(l))}</a><span class="muted">${esc(l.updated_at)} ${vBadge(l.verified)}</span></div>`).join('') || '<p class="muted">Henüz kayıt yok.</p>'}
+      </div>`;
+    $('#quick').onsubmit = (e) => { e.preventDefault(); const q = new FormData(e.target).get('q'); if (q) go('search/' + encodeURIComponent(q)); };
+    $('#quickAsk').onclick = () => { const q = $('#quick [name=q]').value; go('ask' + (q ? '/' + encodeURIComponent(q) : '')); };
+  },
+
+  async search(el, q = '') {
+    el.innerHTML = `
+      <h2>🔎 Mevzuatta ara</h2>
+      <form id="sf" class="card row">
+        <input class="grow" name="q" value="${esc(q)}" placeholder="Kelime veya cümle yazın (Türkçe karakter fark etmez)" autofocus>
+        <button class="btn primary">Ara</button>
+      </form>
+      <div id="sr"></div>`;
+    $('#sf').onsubmit = (e) => { e.preventDefault(); go('search/' + encodeURIComponent(new FormData(e.target).get('q'))); };
+    if (!q) { $('#sr').innerHTML = '<p class="muted">İpucu: Kelimenin başını yazmanız yeterli. "muaf" yazınca muafiyet, muafiyeti, muaftır hepsi bulunur.</p>'; return; }
+    const r = await api('/api/search?q=' + encodeURIComponent(q));
+    $('#sr').innerHTML = `
+      <p class="muted">${r.rows.length} madde bulundu${r.partial ? ' (tüm kelimeleri içeren sonuç yok; kelimelerden bazılarını içerenler gösteriliyor)' : ''}.
+        <a href="#ask/${encodeURIComponent(q)}">🤖 Bu konuyu yapay zekâya sor →</a></p>
+      ${r.notes.map((n) => `<div class="card"><span class="badge cat">📝 Kurum notu</span> <b>${esc(n.title)}</b><div class="snip">${esc(n.body.slice(0, 300))}${n.body.length > 300 ? '…' : ''}</div></div>`).join('')}
+      ${r.rows.map((x) => `<div class="card result" data-law="${x.law_id}" data-art="${x.id}">
+        <div class="t">${esc(x.law)} — Madde ${esc(x.madde_no)}${x.heading ? ' · ' + esc(x.heading) : ''} ${vBadge(x.verified)}</div>
+        <div class="snip">${hl(x.snippet)}</div></div>`).join('')}`;
+    $$('.result', el).forEach((c) => c.onclick = () => go(`law/${c.dataset.law}/${c.dataset.art}/${encodeURIComponent(q)}`));
+  },
+
+  async ask(el, preset = '') {
+    el.innerHTML = `
+      <h2>🤖 Yapay zekâya sor</h2>
+      ${!state.ai ? '<div class="banner">Yapay zekâ şu an kapalı görünüyor. Sorarsanız tekrar denenir; olmazsa yerel kütüphanede bulunan maddeler listelenir.</div>' : ''}
+      <form id="af" class="card">
+        <textarea name="q" placeholder="Belediyeden gelen soruyu olduğu gibi yazın…" required>${esc(preset)}</textarea>
+        <div class="row" style="margin-top:8px">
+          ${window.YT_API ? '<span class="muted">Test sürümü: kütüphane + genel bilgi (web araması yok)</span><input type="hidden" name="mode" value="resmi">' : `
+          <label class="row"><input type="radio" name="mode" value="resmi" checked> Sadece resmî kaynaklar</label>
+          <label class="row"><input type="radio" name="mode" value="genis"> Geniş araştırma (yorum/makale dahil)</label>`}
+          <span class="grow"></span>
+          <button class="btn gold" id="askBtn">Sor</button>
+        </div>
+        <div class="chips">${EXAMPLES.map((x) => `<span class="chip">${esc(x.length > 70 ? x.slice(0, 70) + '…' : x)}</span>`).join('')}</div>
+      </form>
+      <div id="ar"></div>`;
+    $$('.chip', el).forEach((c, i) => c.onclick = () => { $('#af [name=q]').value = EXAMPLES[i]; });
+    $('#af').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const btn = $('#askBtn'); btn.disabled = true;
+      $('#ar').innerHTML = `<div class="card"><span class="spinner"></span> Araştırılıyor… ${state.ai ? 'Kütüphane taranıyor, resmî kaynaklarda arama yapılıyor (30-90 sn sürebilir).' : ''}</div>`;
+      try {
+        const r = await api('/api/ask', { body: { question: f.get('q'), mode: f.get('mode') }, onText: (t) => { $('#ar').innerHTML = `<div class="card answer">${md(t)}</div><p class="muted"><span class="spinner"></span> Yazıyor…</p>`; } });
+        $('#ar').innerHTML = renderAnswer(r);
+        bindAnswer($('#ar'), r);
+      } catch (err) { $('#ar').innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
+      btn.disabled = false;
+    };
+  },
+
+  async library(el) {
+    const laws = state.laws = await api('/api/laws');
+    const cats = [...new Set(laws.map((l) => l.category))];
+    el.innerHTML = `<h2>📚 Kanun kitapçığı</h2>
+      <div class="card row"><input id="lf" class="grow" placeholder="Kanun adı veya numarası ile filtrele…"></div>
+      <div id="shelves">${cats.map((c) => `<h3>${esc(c)}</h3><div class="shelf">${laws.filter((l) => l.category === c).map((l) => `
+        <div class="bookcard" data-id="${l.id}" data-k="${esc((l.no + ' ' + l.title + ' ' + (l.short_name || '')).toLocaleLowerCase('tr'))}">
+          <div><div class="no">${esc(l.type)} ${l.no ? 'No: ' + esc(l.no) : ''}</div><div class="ttl">${esc(l.short_name || l.title)}</div></div>
+          <div class="no">${l.article_count} madde · ${l.verified ? '✔ resmî' : '⚠ demo'}</div></div>`).join('')}</div>`).join('') || '<p class="muted">Kütüphane boş.</p>'}</div>`;
+    $$('.bookcard', el).forEach((b) => b.onclick = () => go('law/' + b.dataset.id));
+    $('#lf').oninput = (e) => { const v = e.target.value.toLocaleLowerCase('tr'); $$('.bookcard', el).forEach((b) => b.classList.toggle('hidden', !b.dataset.k.includes(v))); };
+  },
+
+  async law(el, id, artId, q = '') {
+    const law = await api('/api/laws/' + id);
+    const isAdmin = state.user.role === 'admin';
+    el.innerHTML = `
+      <p class="no-print"><a href="#library">← Kitapçık</a></p>
+      <div class="card">
+        <h2 style="margin-bottom:4px">${esc(law.title)}</h2>
+        <div class="row muted">${law.no ? `<span>Kanun No: <b>${esc(law.no)}</b></span>` : ''}
+          ${law.accepted_date ? `<span>· Kabul: ${esc(law.accepted_date)}</span>` : ''}
+          ${law.rg_date ? `<span>· R.G.: ${esc(law.rg_date)}${law.rg_no ? ' / ' + esc(law.rg_no) : ''}</span>` : ''}
+          <span class="badge cat">${esc(law.category)}</span> ${vBadge(law.verified)}
+          ${law.last_checked ? `<span>· Son kontrol: ${esc(law.last_checked)}</span>` : ''}</div>
+        ${law.summary ? `<p>${esc(law.summary)}</p>` : ''}
+        ${law.source_url ? `<a href="${esc(law.source_url)}" target="_blank" rel="noopener">Resmî kaynakta aç ↗</a>` : ''}
+        <form id="inlaw" class="row no-print" style="margin-top:10px"><input class="grow" name="q" value="${esc(q)}" placeholder="Bu kanunda ara…"><button class="btn primary">Ara</button>
+          ${q ? '<button type="button" id="clr" class="btn">Temizle</button>' : ''}
+          ${isAdmin ? '<button type="button" id="addArt" class="btn">+ Madde ekle</button>' : ''}</form>
+      </div>
+      <div class="book">
+        <nav class="toc no-print">${law.articles.map((a) => `<a data-a="${a.id}"><b>Md. ${esc(a.madde_no)}</b> ${esc(a.heading || '')}</a>`).join('')}</nav>
+        <div id="arts">${law.articles.map((a) => articleHtml(a, law, isAdmin)).join('') || '<p class="muted">Madde yok.</p>'}
+          ${law.notes.length ? `<h3>📝 Bu kanuna ait kurum içi notlar</h3>${law.notes.map((n) => `<div class="card"><b>${esc(n.title)}</b><div class="muted" style="font-size:12px">${esc(n.username)} · ${esc(n.created_at)}</div><div style="white-space:pre-wrap">${esc(n.body)}</div></div>`).join('')}` : ''}
+        </div>
+      </div>`;
+    $$('.toc a', el).forEach((a) => a.onclick = () => scrollToArt(a.dataset.a));
+    $('#inlaw').onsubmit = async (e) => {
+      e.preventDefault();
+      const v = new FormData(e.target).get('q');
+      go(`law/${id}/${artId || 0}/${encodeURIComponent(v)}`);
+    };
+    if ($('#clr')) $('#clr').onclick = () => go('law/' + id);
+    if ($('#addArt')) $('#addArt').onclick = () => editArticle(law, null);
+    $$('[data-note]', el).forEach((b) => b.onclick = () => addNote(law.id, Number(b.dataset.note)));
+    $$('[data-edit]', el).forEach((b) => b.onclick = () => editArticle(law, law.articles.find((a) => a.id === Number(b.dataset.edit))));
+    $$('[data-askart]', el).forEach((b) => b.onclick = () => {
+      const a = law.articles.find((x) => x.id === Number(b.dataset.askart));
+      go('ask/' + encodeURIComponent(`${lawName(law)} Madde ${a.madde_no} nasıl uygulanır? Şartları, süreleri ve örnek hesaplamasıyla açıkla.`));
+    });
+    if (q) {
+      const r = await api(`/api/search?q=${encodeURIComponent(q)}&law=${id}`);
+      const hits = new Set(r.rows.map((x) => x.id));
+      $$('.article', el).forEach((a) => a.classList.toggle('hidden', !hits.has(Number(a.dataset.id))));
+      $$('.toc a', el).forEach((a) => a.classList.toggle('hidden', !hits.has(Number(a.dataset.a))));
+      const terms = q.split(/\s+/).filter((t) => t.length > 1);
+      $$('.article .body', el).forEach((b) => markTerms(b, terms));
+      if (!hits.size) $('#arts').insertAdjacentHTML('afterbegin', '<p class="muted">Bu kanunda sonuç yok.</p>');
+    }
+    if (artId && artId !== '0') setTimeout(() => scrollToArt(artId), 50);
+  },
+
+  async calc(el) {
+    el.innerHTML = `<h2>🧮 Hesaplama — Emlak Vergisi</h2>
+      <form id="cf" class="card form-grid">
+        <label>Tür<select name="tur"><option value="mesken">Mesken (konut)</option><option value="diger_bina">Diğer bina (işyeri vb.)</option><option value="arsa">Arsa</option><option value="arazi">Arazi</option></select></label>
+        <label>Vergi değeri (TL)<input name="vergiDegeri" inputmode="decimal" placeholder="ör. 1.500.000" required></label>
+        <label>Yıl<input name="year" type="number" value="${new Date().getFullYear()}"></label>
+        <label>Hisse oranı (0-1)<input name="hisse" placeholder="1" inputmode="decimal"></label>
+        <label class="row" style="flex-direction:row;align-items:center"><input type="checkbox" name="buyuksehir"> Büyükşehir / mücavir alan</label>
+        <label class="row" style="flex-direction:row;align-items:center"><input type="checkbox" name="sifirOran"> Sıfır oran (tek mesken, emekli vb.)</label>
+        <div><button class="btn primary">Hesapla</button></div>
+      </form><div id="cr"></div>`;
+    $('#cf').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      try {
+        const r = await api('/api/calc/emlak', { body: { tur: f.get('tur'), vergiDegeri: f.get('vergiDegeri'), year: f.get('year'), hisse: f.get('hisse'), buyuksehir: !!f.get('buyuksehir'), sifirOran: !!f.get('sifirOran') } });
+        $('#cr').innerHTML = `<div class="card"><h3 style="margin-top:0">Yıllık vergi: ${r.yillik.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL</h3>
+          <ol>${r.adimlar.map((a) => `<li>${esc(a)}</li>`).join('')}</ol><div class="banner">${esc(r.uyari)}</div></div>`;
+      } catch (err) { fail(err); }
+    };
+  },
+
+  async rates(el) {
+    const rows = await api('/api/rates');
+    const isAdmin = state.user.role === 'admin';
+    el.innerHTML = `<h2>📊 Oranlar & tarifeler</h2>
+      <p class="muted">Yıllara göre değişen oran ve tutarlar. Hesaplama ekranı buradaki değerleri kullanır.</p>
+      <div class="table-wrap"><table><thead><tr><th>Yıl</th><th>Konu</th><th>Oran / tutar</th><th>Dayanak</th><th>Durum</th>${isAdmin ? '<th></th>' : ''}</tr></thead><tbody>
+      ${rows.map((r) => `<tr><td>${r.year}</td><td>${esc(r.subject)}${r.description ? `<div class="muted">${esc(r.description)}</div>` : ''}</td>
+        <td>${esc(r.value_text || (r.value ?? '—'))}</td><td>${esc(r.legal_basis || '')}</td><td>${vBadge(r.verified)}</td>
+        ${isAdmin ? `<td><button class="btn small" data-er="${r.id}">Düzenle</button></td>` : ''}</tr>`).join('')}
+      </tbody></table></div>
+      ${isAdmin ? '<p><button id="addRate" class="btn primary">+ Oran ekle</button></p>' : ''}`;
+    if (!isAdmin) return;
+    $('#addRate').onclick = () => editRate(null);
+    $$('[data-er]', el).forEach((b) => b.onclick = () => editRate(rows.find((r) => r.id === Number(b.dataset.er))));
+  },
+
+  async notes(el) {
+    const [notes, laws] = await Promise.all([api('/api/notes'), api('/api/laws')]);
+    el.innerHTML = `<h2>📝 Kurum içi notlar</h2>
+      <p class="muted">Uygulama bilgileri, bakanlık yazıları, telefonda verilen cevaplar… Notlar aramada ve yapay zekâ cevaplarında kullanılır.</p>
+      <form id="nf" class="card">
+        <div class="form-grid"><label>Başlık<input name="title" required></label>
+        <label>İlgili kanun<select name="law_id"><option value="">—</option>${laws.map((l) => `<option value="${l.id}">${esc(lawName(l))}</option>`).join('')}</select></label></div>
+        <label class="lbl" style="margin-top:8px">Not<textarea name="body" required></textarea></label>
+        <button class="btn primary" style="margin-top:8px">Kaydet</button></form>
+      ${notes.map((n) => `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(n.title)}</b>
+        <span class="muted" style="font-size:12px">${esc(n.username)} · ${esc(n.created_at)} <button class="btn small danger" data-del="${n.id}">Sil</button></span></div>
+        ${n.law_title ? `<a href="#law/${n.law_id}${n.article_id ? '/' + n.article_id : ''}">${esc((n.no ? n.no + ' s. ' : '') + n.law_title)}${n.madde_no ? ' md. ' + esc(n.madde_no) : ''}</a>` : ''}
+        <div style="white-space:pre-wrap">${esc(n.body)}</div></div>`).join('')}`;
+    $('#nf').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try { await api('/api/notes', { body: f }); toast('Not kaydedildi'); route(); } catch (err) { fail(err); }
+    };
+    $$('[data-del]', el).forEach((b) => b.onclick = async () => { if (await askConfirm('Not silinsin mi?')) { try { await api('/api/notes/' + b.dataset.del, { method: 'DELETE' }); route(); } catch (e) { fail(e); } } });
+  },
+
+  async history(el, q = '') {
+    const rows = await api('/api/history' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    el.innerHTML = `<h2>🕘 Soru-cevap arşivi</h2>
+      <form id="hf" class="card row"><input class="grow" name="q" value="${esc(q)}" placeholder="Önceki sorularda ara…"><button class="btn primary">Ara</button></form>
+      ${rows.map((r) => `<details class="card"><summary><b>${esc(r.question)}</b><div class="muted" style="font-size:12px">${esc(r.username)} · ${esc(r.created_at)} · ${esc(r.mode)}</div></summary>
+        <div class="answer" style="margin-top:10px">${md(r.answer)}</div>${sourcesHtml(r.sources.web, r.sources.local)}
+        <div class="row no-print"><button class="btn small" data-copy="${r.id}">📋 Kopyala</button></div></details>`).join('') || '<p class="muted">Kayıt yok.</p>'}`;
+    $('#hf').onsubmit = (e) => { e.preventDefault(); go('history/' + encodeURIComponent(new FormData(e.target).get('q'))); };
+    $$('[data-copy]', el).forEach((b) => b.onclick = () => copyText(rows.find((r) => r.id === Number(b.dataset.copy)).answer));
+  },
+
+  async admin(el, tab = 'users') {
+    if (state.user.role !== 'admin') { el.innerHTML = '<p class="err">Yetkiniz yok.</p>'; return; }
+    const tabs = { users: '👥 Kullanıcılar', import: '⬇ mevzuat.gov.tr\'den içe aktar', law: '➕ Kanun ekle', audit: '📜 İşlem kaydı' };
+    el.innerHTML = `<h2>⚙ Yönetim</h2><div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-t="${k}" class="${k === tab ? 'active' : ''}">${v}</button>`).join('')}</div><div id="tab"></div>`;
+    $$('.tabs button', el).forEach((b) => b.onclick = () => go('admin/' + b.dataset.t));
+    await ADMIN[tab]($('#tab'));
+  },
+
+  async account(el) {
+    el.innerHTML = `<h2>👤 Hesabım</h2><form id="pf" class="card form-grid">
+      <label>Mevcut şifre<input type="password" name="current" required></label>
+      <label>Yeni şifre<input type="password" name="next" minlength="6" required></label>
+      <div><button class="btn primary">Şifreyi değiştir</button></div></form>
+      ${window.YT_RESET ? '<div class="card"><h3 style="margin-top:0">Test verileri</h3><p class="muted">Bu test sürümünde veriler sadece bu tarayıcıda saklanır. Baştan başlamak için sıfırlayabilirsiniz.</p><button id="rst" class="btn danger">Tüm test verilerini sıfırla</button></div>' : ''}`;
+    if ($('#rst')) $('#rst').onclick = async () => { if (await askConfirm('Tüm notlar, sorular ve değişiklikler silinip örnek veriler yeniden yüklensin mi?')) { window.YT_RESET(); logout(); } };
+    $('#pf').onsubmit = async (e) => {
+      e.preventDefault();
+      try { await api('/api/me/password', { body: Object.fromEntries(new FormData(e.target)) }); toast('Şifre değiştirildi'); e.target.reset(); } catch (err) { fail(err); }
+    };
+  },
+};
+
+const ADMIN = {
+  async users(el) {
+    const users = await api('/api/users');
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Rol</th><th>Durum</th><th></th></tr></thead><tbody>
+      ${users.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.full_name || '')}</td><td>${u.role === 'admin' ? 'Yönetici' : 'Kullanıcı'}</td>
+        <td>${u.active ? '<span class="badge ok">Aktif</span>' : '<span class="badge warn">Pasif</span>'}</td>
+        <td class="row"><button class="btn small" data-pw="${u.id}">Şifre</button><button class="btn small" data-act="${u.id}" data-v="${u.active ? 0 : 1}">${u.active ? 'Pasif yap' : 'Aktif yap'}</button>
+        <button class="btn small" data-role="${u.id}" data-v="${u.role === 'admin' ? 'kullanici' : 'admin'}">${u.role === 'admin' ? 'Kullanıcı yap' : 'Yönetici yap'}</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <form id="uf" class="card form-grid" style="margin-top:12px"><label>Kullanıcı adı<input name="username" required></label><label>Ad soyad<input name="full_name"></label>
+        <label>Şifre<input name="password" type="password" minlength="6" required></label><label>Rol<select name="role"><option value="kullanici">Kullanıcı</option><option value="admin">Yönetici</option></select></label>
+        <div><button class="btn primary">+ Kullanıcı ekle</button></div></form>`;
+    const upd = async (id, body) => { try { await api('/api/users/' + id, { method: 'PUT', body }); toast('Güncellendi'); ADMIN.users(el); } catch (e) { fail(e); } };
+    $$('[data-pw]', el).forEach((b) => b.onclick = async () => { const r = await askFields('Yeni şifre', [{ name: 'password', label: 'Yeni şifre (en az 6 karakter)', type: 'password' }]); if (r) upd(b.dataset.pw, { password: r.password }); });
+    $$('[data-act]', el).forEach((b) => b.onclick = () => upd(b.dataset.act, { active: b.dataset.v === '1' }));
+    $$('[data-role]', el).forEach((b) => b.onclick = () => upd(b.dataset.role, { role: b.dataset.v }));
+    $('#uf').onsubmit = async (e) => { e.preventDefault(); try { await api('/api/users', { body: Object.fromEntries(new FormData(e.target)) }); toast('Kullanıcı eklendi'); ADMIN.users(el); } catch (err) { fail(err); } };
+  },
+
+  async import(el) {
+    el.innerHTML = `<div class="card"><p>Kanun numarasını girin; metin mevzuat.gov.tr'den çekilir, madde madde ayrılır ve kütüphaneye <b>resmî metin</b> olarak kaydedilir. Aynı kanun varsa güncellenir.</p>
+      <form id="imf" class="form-grid"><label>Kanun no<input name="no" placeholder="6360" required></label>
+        <label>Kategori<select name="category"><option>Vergi</option><option>Belediye</option><option>İmar</option><option>Diğer</option></select></label>
+        <label>Tür kodu<input name="tur" value="1" title="1 = Kanun"></label><label>Tertip<input name="tertip" value="5"></label>
+        <div><button class="btn primary" id="imb">İçe aktar</button></div></form>
+      <p class="muted">Toplu güncelleme için sunucuda: <code>npm run import</code> (günlük zamanlanabilir).</p></div><div id="imr"></div>`;
+    $('#imf').onsubmit = async (e) => {
+      e.preventDefault();
+      $('#imb').disabled = true; $('#imr').innerHTML = '<div class="card"><span class="spinner"></span> Çekiliyor…</div>';
+      try {
+        const r = await api('/api/import', { body: Object.fromEntries(new FormData(e.target)) });
+        $('#imr').innerHTML = `<div class="card">✔ ${r.articles} madde ${r.changed ? 'kaydedildi' : '(değişiklik yok)'} — <a href="#law/${r.lawId}">kanunu aç</a></div>`;
+      } catch (err) { $('#imr').innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
+      $('#imb').disabled = false;
+    };
+  },
+
+  async law(el) {
+    el.innerHTML = `<form id="lawf" class="card"><div class="form-grid">
+      <label>Tür<select name="type"><option>Kanun</option><option>Yönetmelik</option><option>Tebliğ</option><option>Genelge</option><option>Özelge</option><option>Danıştay Kararı</option><option>Diğer</option></select></label>
+      <label>Numara<input name="no"></label><label>Kısa ad<input name="short_name"></label>
+      <label>Kategori<select name="category"><option>Vergi</option><option>Belediye</option><option>İmar</option><option>Diğer</option></select></label>
+      <label>Kabul tarihi<input name="accepted_date" placeholder="gg.aa.yyyy"></label><label>R.G. tarihi<input name="rg_date" placeholder="gg.aa.yyyy"></label>
+      <label>R.G. sayısı<input name="rg_no"></label><label>Kaynak link<input name="source_url"></label></div>
+      <label class="lbl" style="margin-top:8px">Tam adı<input name="title" required></label>
+      <label class="lbl" style="margin-top:8px">Özet<textarea name="summary"></textarea></label>
+      <label class="row" style="margin-top:8px"><input type="checkbox" name="verified"> Resmî metinle doğrulandı</label>
+      <button class="btn primary" style="margin-top:8px">Kaydet ve maddeleri eklemeye geç</button></form>`;
+    $('#lawf').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target)); f.verified = !!f.verified;
+      try { const r = await api('/api/laws', { body: f }); toast('Kanun eklendi'); go('law/' + r.id); } catch (err) { fail(err); }
+    };
+  },
+
+  async audit(el) {
+    const rows = await api('/api/audit');
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Zaman</th><th>Kullanıcı</th><th>İşlem</th><th>Ayrıntı</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td>${esc(r.created_at)}</td><td>${esc(r.username)}</td><td>${esc(r.action)}</td><td>${esc(r.detail)}</td></tr>`).join('')}</tbody></table></div>`;
+  },
+};
+
+// ---------- Yardımcı parçalar ----------
+function articleHtml(a, law, isAdmin) {
+  return `<div class="article" id="art-${a.id}" data-id="${a.id}">
+    <h4>Madde ${esc(a.madde_no)}${a.heading ? ' — ' + esc(a.heading) : ''}</h4>
+    <div class="body">${esc(a.body)}</div>
+    ${a.amendment_note ? `<p class="muted" style="font-size:13px">Değişiklik: ${esc(a.amendment_note)}</p>` : ''}
+    <div class="row no-print" style="margin-top:8px">
+      <button class="btn small" data-askart="${a.id}">🤖 Bu maddeyi yorumlat</button>
+      <button class="btn small" data-note="${a.id}">📝 Not ekle</button>
+      ${isAdmin ? `<button class="btn small" data-edit="${a.id}">✏ Düzenle</button>` : ''}</div></div>`;
+}
+
+function scrollToArt(id) {
+  const el = document.getElementById('art-' + id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+function markTerms(el, terms) {
+  const fold = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const text = el.textContent, f = fold(text);
+  const ranges = [];
+  for (const t of terms.map(fold)) { let i = 0; while (t && (i = f.indexOf(t, i)) !== -1) { ranges.push([i, i + t.length]); i += t.length; } }
+  if (!ranges.length || f.length !== text.length) return;
+  ranges.sort((a, b) => a[0] - b[0]);
+  let out = '', pos = 0;
+  for (const [s, e] of ranges) { if (s < pos) continue; out += esc(text.slice(pos, s)) + '<mark>' + esc(text.slice(s, e)) + '</mark>'; pos = e; }
+  el.innerHTML = out + esc(text.slice(pos));
+}
+
+function sourcesHtml(web = [], local = []) {
+  if (!web.length && !local.length) return '';
+  return `<div class="card" style="background:#f8fafc"><b>Kullanılan kaynaklar</b>
+    ${local.length ? `<div>Yerel kütüphane: ${local.map((l) => `<a href="#law/${l.law_id}/${l.id}">${esc(l.label)}</a>${l.verified ? '' : ' ⚠'}`).join(', ')}</div>` : ''}
+    ${web.length ? `<ul>${web.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join('')}</ul>` : ''}</div>`;
+}
+
+function renderAnswer(r) {
+  return `<div class="card answer">${md(r.answer)}</div>${sourcesHtml(r.sources, r.local)}
+    <div class="row no-print"><button class="btn" id="cpy">📋 Cevabı kopyala</button>${window.YT_API ? '' : '<button class="btn" onclick="window.print()">🖨 Yazdır</button>'}
+    <button class="btn" id="saveNote">📝 Not olarak kaydet</button></div>`;
+}
+function bindAnswer(el, r) {
+  $('#cpy', el).onclick = () => copyText(r.answer);
+  $('#saveNote', el).onclick = async () => {
+    const f = await askFields('Not olarak kaydet', [{ name: 'title', label: 'Not başlığı', value: ($('#af [name=q]')?.value || '').slice(0, 120) }]);
+    if (!f) return;
+    try { await api('/api/notes', { body: { title: f.title, body: r.answer } }); toast('Not olarak kaydedildi'); } catch (e) { fail(e); }
+  };
+}
+function copyText(t) {
+  const plain = t.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
+  navigator.clipboard?.writeText(plain).then(() => toast('Kopyalandı'), () => toast('Kopyalanamadı', true));
+}
+
+async function addNote(lawId, articleId) {
+  const f = await askFields('Maddeye not ekle', [{ name: 'title', label: 'Not başlığı' }, { name: 'body', label: 'Not metni', textarea: true }]);
+  if (!f) return;
+  try { await api('/api/notes', { body: { law_id: lawId, article_id: articleId, title: f.title, body: f.body } }); toast('Not eklendi'); route(); } catch (e) { fail(e); }
+}
+
+// Tarayıcının prompt/confirm pencereleri yerine sayfa içi diyalog
+function dialogBox(inner, { okText = 'Tamam', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:45;padding:12px';
+    wrap.innerHTML = `<form class="card" style="width:100%;max-width:480px">${inner}
+      <div class="row" style="margin-top:12px"><button class="btn ${danger ? 'danger' : 'primary'}">${esc(okText)}</button><button type="button" class="btn" data-x>Vazgeç</button></div></form>`;
+    document.body.appendChild(wrap);
+    const done = (v) => { wrap.remove(); resolve(v); };
+    $('[data-x]', wrap).onclick = () => done(null);
+    $('form', wrap).onsubmit = (e) => { e.preventDefault(); done(Object.fromEntries(new FormData(e.target))); };
+    setTimeout(() => $('input,textarea,button', wrap)?.focus(), 0);
+  });
+}
+async function askConfirm(msg) { return (await dialogBox(`<p style="margin-top:0">${esc(msg)}</p>`, { okText: 'Evet, sil', danger: true })) !== null; }
+async function askFields(title, fields) {
+  const r = await dialogBox(`<h3 style="margin-top:0">${esc(title)}</h3>` + fields.map((f) => `<label class="lbl" style="margin-top:8px">${esc(f.label)}${f.textarea
+    ? `<textarea name="${f.name}" required>${esc(f.value || '')}</textarea>`
+    : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" required>`}</label>`).join(''), { okText: 'Kaydet' });
+  return r && fields.every((f) => String(r[f.name] || '').trim()) ? r : null;
+}
+
+function modal(html, onSubmit) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:40;padding:12px';
+  wrap.innerHTML = `<form class="card" style="width:100%;max-width:640px;max-height:90vh;overflow:auto">${html}
+    <div class="row" style="margin-top:12px"><button class="btn primary">Kaydet</button><button type="button" class="btn" data-x>Vazgeç</button><span class="grow"></span><span data-extra></span></div></form>`;
+  document.body.appendChild(wrap);
+  const close = () => wrap.remove();
+  $('[data-x]', wrap).onclick = close;
+  $('form', wrap).onsubmit = async (e) => { e.preventDefault(); try { await onSubmit(Object.fromEntries(new FormData(e.target))); close(); route(); } catch (err) { fail(err); } };
+  return { wrap, close };
+}
+
+function editArticle(law, a) {
+  const { wrap, close } = modal(`<h3 style="margin-top:0">${a ? 'Maddeyi düzenle' : 'Madde ekle'} — ${esc(lawName(law))}</h3>
+    <div class="form-grid"><label>Madde no<input name="madde_no" value="${esc(a?.madde_no || '')}" placeholder="8, Geçici 2, Ek 1" required></label>
+    <label>Başlık<input name="heading" value="${esc(a?.heading || '')}"></label></div>
+    <label class="lbl" style="margin-top:8px">Metin<textarea name="body" style="min-height:220px" required>${esc(a?.body || '')}</textarea></label>
+    <label class="lbl" style="margin-top:8px">Değişiklik notu<input name="amendment_note" value="${esc(a?.amendment_note || '')}" placeholder="ör. 7338 s.K. ile değişik"></label>`,
+  (f) => a ? api('/api/articles/' + a.id, { method: 'PUT', body: f }) : api(`/api/laws/${law.id}/articles`, { body: f }));
+  if (a) {
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Sil';
+    del.onclick = async () => { if (await askConfirm('Madde silinsin mi?')) { try { await api('/api/articles/' + a.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
+    $('[data-extra]', wrap).appendChild(del);
+  }
+}
+
+function editRate(r) {
+  const { wrap, close } = modal(`<h3 style="margin-top:0">${r ? 'Oranı düzenle' : 'Oran ekle'}</h3><div class="form-grid">
+    <label>Yıl<input name="year" type="number" value="${r?.year || new Date().getFullYear()}" required></label>
+    <label>Konu<input name="subject" value="${esc(r?.subject || '')}" required></label>
+    <label>Anahtar (hesaplama için)<input name="key" value="${esc(r?.key || '')}" placeholder="emlak.mesken"></label>
+    <label>Sayısal değer<input name="value" value="${r?.value ?? ''}" placeholder="0.001"></label>
+    <label>Gösterim<input name="value_text" value="${esc(r?.value_text || '')}" placeholder="binde 1"></label>
+    <label>Dayanak<input name="legal_basis" value="${esc(r?.legal_basis || '')}"></label></div>
+    <label class="lbl" style="margin-top:8px">Açıklama<input name="description" value="${esc(r?.description || '')}"></label>
+    <label class="row" style="margin-top:8px"><input type="checkbox" name="verified" ${r?.verified ? 'checked' : ''}> Doğrulandı</label>`,
+  (f) => { f.verified = !!f.verified; return r ? api('/api/rates/' + r.id, { method: 'PUT', body: f }) : api('/api/rates', { body: f }); });
+  if (r) {
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Sil';
+    del.onclick = async () => { if (await askConfirm('Silinsin mi?')) { try { await api('/api/rates/' + r.id, { method: 'DELETE' }); close(); route(); } catch (e) { fail(e); } } };
+    $('[data-extra]', wrap).appendChild(del);
+  }
+}
+
+// ---------- Başlat ----------
+if (state.token) start(); else logout();
+
+</script>
+</body>
+</html>

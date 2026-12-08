@@ -7,7 +7,7 @@ import { hashPassword } from '../lib/auth.js';
 
 const OZET = 'ÖZET — resmî metin değildir; mevzuat.gov.tr\'den içe aktarılınca güncellenir.';
 
-const LAWS = [
+export const LAWS = [
   {
     no: '1319', title: 'Emlak Vergisi Kanunu', short_name: 'Emlak Vergisi Kanunu', category: 'Vergi',
     rg_date: '11.08.1970', source_url: 'https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=1319&MevzuatTur=1&MevzuatTertip=5',
@@ -57,7 +57,7 @@ const LAWS = [
   },
 ];
 
-const NOTES = [
+export const NOTES = [
   {
     law: '6360', title: 'Bilgi kartı: Köyden mahalleye dönüşen yerlerde vergi/harç muafiyeti (doğrulanacak)',
     body: `Sık sorulan soru. Cevap verirken şu 5 noktayı mutlaka kontrol et:
@@ -70,7 +70,7 @@ const NOTES = [
   },
 ];
 
-const RATES = [
+export const RATES = [
   [2026, 'Emlak vergisi — mesken', 'emlak.mesken', 0.001, 'binde 1', '1319 s.K. md. 8'],
   [2026, 'Emlak vergisi — diğer binalar', 'emlak.diger_bina', 0.002, 'binde 2', '1319 s.K. md. 8'],
   [2026, 'Emlak vergisi — arsa', 'emlak.arsa', 0.003, 'binde 3', '1319 s.K. md. 18'],

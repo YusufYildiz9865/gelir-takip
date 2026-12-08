@@ -5,7 +5,12 @@ Belediye gelirleri ve mahalli idareler mevzuatı için: **kullanıcı girişli**
 
 Tasarım ve yol haritası: [TASLAK.md](TASLAK.md)
 
-## Çalıştırma (test için)
+## Hızlı deneme (kurulumsuz test sürümü)
+
+`dist/index.html` tek dosyalık test sürümüdür: sunucu gerekmez, veriler tarayıcıda saklanır,
+internetten kanun çekme ve web araması kapalıdır. Yeniden üretmek için: `npm run build:demo`
+
+## Çalıştırma (sunucu sürümü)
 
 Gerekli: Node.js 22.13 veya üstü.
 
