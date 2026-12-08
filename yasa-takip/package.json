@@ -1,0 +1,17 @@
+{
+  "name": "yusufun-yasa-takip-otomasyonu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Yusuf'un Yasa Takip Otomasyonu - mevzuat arama, kitapçık ve yapay zekâ destekli yorum",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js",
+    "import": "node --disable-warning=ExperimentalWarning scripts/import-mevzuat.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
+  }
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f2a47">
+<title>Yusuf'un Yasa Takip Otomasyonu</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- GİRİŞ -->
+<section id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <div class="logo">⚖</div>
+    <h1>Yusuf'un Yasa Takip Otomasyonu</h1>
+    <p class="muted">Mevzuat arama · Kanun kitapçığı · Yapay zekâ destekli yorum</p>
+    <label>Kullanıcı adı<input name="username" autocomplete="username" required></label>
+    <label>Şifre<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Giriş yap</button>
+    <p id="loginErr" class="err"></p>
+  </form>
+</section>
+
+<!-- UYGULAMA -->
+<div id="app" class="app hidden">
+  <header class="top">
+    <button id="menuBtn" class="icon-btn" aria-label="Menü">☰</button>
+    <div class="brand">⚖ <span>Yusuf'un Yasa Takip Otomasyonu</span></div>
+    <div class="who"><span id="whoName"></span> <button id="logoutBtn" class="btn small ghost">Çıkış</button></div>
+  </header>
+  <nav id="nav" class="nav">
+    <a data-view="home">🏠 Ana sayfa</a>
+    <a data-view="search">🔎 Mevzuatta ara</a>
+    <a data-view="ask">🤖 Yapay zekâya sor</a>
+    <a data-view="library">📚 Kanun kitapçığı</a>
+    <a data-view="calc">🧮 Hesaplama</a>
+    <a data-view="rates">📊 Oranlar & tarifeler</a>
+    <a data-view="notes">📝 Kurum içi notlar</a>
+    <a data-view="history">🕘 Soru-cevap arşivi</a>
+    <a data-view="admin" class="admin-only">⚙ Yönetim</a>
+    <a data-view="account">👤 Hesabım</a>
+  </nav>
+  <main id="main" class="main"></main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
